@@ -296,17 +296,19 @@ const CATALOG = {
       { rel: "hdyhau", tpl: "knocommerce_hdyhau" },
     ],
   },
+  // Both models ref the brand's pacing model for spend, and dbt CI defers to
+  // its built table, so they also wait for analytics.pacing__{client} (ENG-1290).
   klaviyo: {
     entries: [
       {
         rel: "leadgen_sms",
         tpl: "klaviyo_leadgen_sms",
-        tables: ["klaviyo__{client}.profiles", "shopify__{client}.orders"],
+        tables: ["klaviyo__{client}.profiles", "shopify__{client}.orders", `${ANALYTICS_DATASET}.pacing__{client}`],
       },
       {
         rel: "leadgen",
         tpl: "klaviyo_leadgen",
-        tables: ["klaviyo__{client}.profiles", "shopify__{client}.orders"],
+        tables: ["klaviyo__{client}.profiles", "shopify__{client}.orders", `${ANALYTICS_DATASET}.pacing__{client}`],
       },
     ],
   },

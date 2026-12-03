@@ -182,6 +182,15 @@ function recordPieces({ error } = {}) {
 
 const piece = (name) => ({ [PIECE_ATTRIBUTE]: name });
 
+test("bayengage scaffolds its leadgen models once contacts and Shopify orders land (ENG-1289)", () => {
+  const plan = buildPlan("bayengage__acme", "orcaanalytics");
+  assert.deepEqual(plan.files, [
+    { template: "templates/bayengage/leadgen_sms/bayengage_leadgen_sms.sql", path: "models/bayengage/leadgen_sms/bayengage_leadgen_sms__acme.sql" },
+    { template: "templates/bayengage/leadgen/bayengage_leadgen.sql", path: "models/bayengage/leadgen/bayengage_leadgen__acme.sql" },
+  ]);
+  assert.deepEqual(plan.tables, ["bayengage__acme.customers", "shopify__acme.orders"]);
+});
+
 test("chatgpt_ads scaffolds its model once insights, conversions and the ad account land (ENG-645)", () => {
   const plan = buildPlan("chatgpt_ads__acme", "orcaanalytics");
   assert.deepEqual(plan.files, [{ template: "templates/chatgpt_ads/chatgpt_ads.sql", path: "models/chatgpt_ads/chatgpt_ads__acme.sql" }]);

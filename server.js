@@ -296,6 +296,21 @@ const CATALOG = {
       { rel: "hdyhau", tpl: "knocommerce_hdyhau" },
     ],
   },
+  // ENG-1289: written by the orca-trigger-workers BayEngage sync, not Airbyte.
+  bayengage: {
+    entries: [
+      {
+        rel: "leadgen_sms",
+        tpl: "bayengage_leadgen_sms",
+        tables: ["bayengage__{client}.customers", "shopify__{client}.orders"],
+      },
+      {
+        rel: "leadgen",
+        tpl: "bayengage_leadgen",
+        tables: ["bayengage__{client}.customers", "shopify__{client}.orders"],
+      },
+    ],
+  },
   klaviyo: {
     entries: [
       {

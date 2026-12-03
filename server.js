@@ -296,6 +296,22 @@ const CATALOG = {
       { rel: "hdyhau", tpl: "knocommerce_hdyhau" },
     ],
   },
+  // ENG-1289: written by the orca-trigger-workers BayEngage sync, not Airbyte.
+  // Like Klaviyo, both models ref pacing__{client} and wait for it to be built.
+  bayengage: {
+    entries: [
+      {
+        rel: "leadgen_sms",
+        tpl: "bayengage_leadgen_sms",
+        tables: ["bayengage__{client}.customers", "shopify__{client}.orders", `${ANALYTICS_DATASET}.pacing__{client}`],
+      },
+      {
+        rel: "leadgen",
+        tpl: "bayengage_leadgen",
+        tables: ["bayengage__{client}.customers", "shopify__{client}.orders", `${ANALYTICS_DATASET}.pacing__{client}`],
+      },
+    ],
+  },
   // Both models ref the brand's pacing model for spend, and dbt CI defers to
   // its built table, so they also wait for analytics.pacing__{client} (ENG-1290).
   klaviyo: {

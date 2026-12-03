@@ -133,6 +133,20 @@ test("checks the other datasets a platform reads", async () => {
   assert.equal(dispatched.length, 0);
 });
 
+// ENG-1290: Klaviyo models ref pacing__<client>, and dbt CI can't build them
+// before that model is on main and built in analytics.
+test("klaviyo waits for the brand's pacing model to be built", async () => {
+  const datasets = { klaviyo__acme: ["profiles"], shopify__acme: SHOPIFY_TABLES, analytics: [] };
+  const waiting = setup({ datasets });
+  assert.equal(await deliver(waiting.app, pubsubBody("klaviyo__acme", NOW - HOUR)), 429);
+  assert.equal(waiting.dispatched.length, 0);
+
+  const built = setup({ datasets: { ...datasets, analytics: ["pacing__acme"] } });
+  assert.equal(await deliver(built.app, pubsubBody("klaviyo__acme", NOW - HOUR)), 204);
+  assert.equal(built.dispatched.length, 1);
+  assert.deepEqual(built.dispatched[0].missingTables, []);
+});
+
 test("ignores pacing__ datasets: no connector makes one, and pacing rides on source scaffolds", async () => {
   const { app, dispatched } = setup({ datasets: {} });
   assert.equal(await deliver(app, pubsubBody("pacing__acme", NOW)), 204);
@@ -188,7 +202,7 @@ test("bayengage scaffolds its leadgen models once contacts and Shopify orders la
     { template: "templates/bayengage/leadgen_sms/bayengage_leadgen_sms.sql", path: "models/bayengage/leadgen_sms/bayengage_leadgen_sms__acme.sql" },
     { template: "templates/bayengage/leadgen/bayengage_leadgen.sql", path: "models/bayengage/leadgen/bayengage_leadgen__acme.sql" },
   ]);
-  assert.deepEqual(plan.tables, ["bayengage__acme.customers", "shopify__acme.orders"]);
+  assert.deepEqual(plan.tables, ["bayengage__acme.customers", "shopify__acme.orders", "analytics.pacing__acme"]);
 });
 
 test("chatgpt_ads scaffolds its model once insights, conversions and the ad account land (ENG-645)", () => {
@@ -958,7 +972,7 @@ test("no pacing model when the table check failed (can't tell what landed); the 
 test("sources the pacing model doesn't read never send it", async () => {
   const { reads, readCompanySettings } = companySettings();
   const { app, dispatched } = setup(
-    { datasets: { klaviyo__acme: ["profiles"], shopify__acme: SHOPIFY_TABLES } },
+    { datasets: { klaviyo__acme: ["profiles"], shopify__acme: SHOPIFY_TABLES, analytics: ["pacing__acme"] } },
     { readCompanySettings }
   );
   assert.equal(await deliver(app, pubsubBody("klaviyo__acme", NOW - HOUR)), 204);

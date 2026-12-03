@@ -297,31 +297,34 @@ const CATALOG = {
     ],
   },
   // ENG-1289: written by the orca-trigger-workers BayEngage sync, not Airbyte.
+  // Like Klaviyo, both models ref pacing__{client} and wait for it to be built.
   bayengage: {
     entries: [
       {
         rel: "leadgen_sms",
         tpl: "bayengage_leadgen_sms",
-        tables: ["bayengage__{client}.customers", "shopify__{client}.orders"],
+        tables: ["bayengage__{client}.customers", "shopify__{client}.orders", `${ANALYTICS_DATASET}.pacing__{client}`],
       },
       {
         rel: "leadgen",
         tpl: "bayengage_leadgen",
-        tables: ["bayengage__{client}.customers", "shopify__{client}.orders"],
+        tables: ["bayengage__{client}.customers", "shopify__{client}.orders", `${ANALYTICS_DATASET}.pacing__{client}`],
       },
     ],
   },
+  // Both models ref the brand's pacing model for spend, and dbt CI defers to
+  // its built table, so they also wait for analytics.pacing__{client} (ENG-1290).
   klaviyo: {
     entries: [
       {
         rel: "leadgen_sms",
         tpl: "klaviyo_leadgen_sms",
-        tables: ["klaviyo__{client}.profiles", "shopify__{client}.orders"],
+        tables: ["klaviyo__{client}.profiles", "shopify__{client}.orders", `${ANALYTICS_DATASET}.pacing__{client}`],
       },
       {
         rel: "leadgen",
         tpl: "klaviyo_leadgen",
-        tables: ["klaviyo__{client}.profiles", "shopify__{client}.orders"],
+        tables: ["klaviyo__{client}.profiles", "shopify__{client}.orders", `${ANALYTICS_DATASET}.pacing__{client}`],
       },
     ],
   },

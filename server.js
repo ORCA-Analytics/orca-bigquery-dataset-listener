@@ -100,6 +100,17 @@ const CATALOG = {
         optional: true,
         waitHours: 24,
       },
+      // OPS-265: Google's by-conversion-time metrics. New main connections sync
+      // custom_campaign_conversion_time (a full refresh from 2025), but older
+      // ones don't until the webapp's rollout script adds it, so the other
+      // models don't wait past a day for it.
+      {
+        rel: "conversiontime",
+        tpl: "google_ads_conversiontime",
+        tables: ["google_ads__{client}.custom_campaign_conversion_time"],
+        optional: true,
+        waitHours: 24,
+      },
     ],
   },
   google_analytics_4: {

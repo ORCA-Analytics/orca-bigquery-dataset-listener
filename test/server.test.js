@@ -773,11 +773,20 @@ const SEARCHTERMS = {
   template: "templates/google_ads/searchterms/google_ads_searchterms.sql",
   path: "models/google_ads/searchterms/google_ads_searchterms__acme.sql",
 };
+const CONVERSION_TIME = {
+  template: "templates/google_ads/conversiontime/google_ads_conversiontime.sql",
+  path: "models/google_ads/conversiontime/google_ads_conversiontime__acme.sql",
+};
 const GOOGLE_ADS_TABLES = ["custom_campaign", "custom_keyword", "custom_shopping"];
 
-test("google_ads plan scaffolds the searchterms model as an optional file it waits a day for", () => {
+test("google_ads plan scaffolds the searchterms and conversion-time models as optional files it waits a day for", () => {
   const plan = buildPlan("google_ads__acme", "orcaanalytics");
-  assert.deepEqual(plan.optional, [{ file: SEARCHTERMS, tables: ["google_ads__acme.custom_searchterms", "google_ads__acme.custom_pmax_searchterms"], waitHours: 24 }]);
+  assert.deepEqual(plan.optional, [
+    { file: SEARCHTERMS, tables: ["google_ads__acme.custom_searchterms", "google_ads__acme.custom_pmax_searchterms"], waitHours: 24 },
+    { file: CONVERSION_TIME, tables: ["google_ads__acme.custom_campaign_conversion_time"], waitHours: 24 },
+  ]);
+  assert.ok(!plan.files.some((f) => f.path === CONVERSION_TIME.path));
+  assert.ok(!plan.tables.includes("google_ads__acme.custom_campaign_conversion_time"));
   assert.ok(!plan.files.some((f) => f.path === SEARCHTERMS.path));
   assert.ok(!plan.tables.includes("google_ads__acme.custom_searchterms"));
 });
@@ -798,10 +807,19 @@ test("after a day without custom_searchterms, dispatches without its model", asy
 
 test("empty search-term tables (e.g. no Search/Shopping or no PMax campaigns) still count as landed", async () => {
   const { app, dispatched } = setup({
-    datasets: { google_ads__acme: [...GOOGLE_ADS_TABLES, "custom_searchterms", "custom_pmax_searchterms"] },
+    datasets: { google_ads__acme: [...GOOGLE_ADS_TABLES, "custom_searchterms", "custom_pmax_searchterms", "custom_campaign_conversion_time"] },
   });
   assert.equal(await deliver(app, pubsubBody("google_ads__acme", NOW - HOUR)), 204);
-  assert.deepEqual(dispatched[0].files, [...buildPlan("google_ads__acme", "orcaanalytics").files, SEARCHTERMS]);
+  assert.deepEqual(dispatched[0].files, [...buildPlan("google_ads__acme", "orcaanalytics").files, SEARCHTERMS, CONVERSION_TIME]);
+});
+
+test("a new main connection's conversion-time table scaffolds its model with the others", async () => {
+  const { app, dispatched } = setup({
+    datasets: { google_ads__acme: [...GOOGLE_ADS_TABLES, "custom_campaign_conversion_time"] },
+  });
+  assert.equal(await deliver(app, pubsubBody("google_ads__acme", NOW - HOUR)), 429);
+  assert.equal(await deliver(app, pubsubBody("google_ads__acme", NOW - 25 * HOUR)), 204);
+  assert.deepEqual(dispatched[0].files, [...buildPlan("google_ads__acme", "orcaanalytics").files, CONVERSION_TIME]);
 });
 
 test("an older connection with only custom_searchterms skips the model after a day (template needs both)", async () => {

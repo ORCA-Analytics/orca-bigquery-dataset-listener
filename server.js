@@ -296,6 +296,16 @@ const CATALOG = {
       },
     ],
   },
+  // OPS-333: written by orca-trigger-workers tiktok-gmv-max-sync-company-v1.
+  tiktok_gmv_max: {
+    entries: [
+      {
+        rel: "",
+        tpl: "tiktok_gmv_max",
+        tables: ["tiktok_gmv_max__{client}.campaign_reports_daily"],
+      },
+    ],
+  },
   fairing: {
     dir: "hdyhau_fairing",
     entries: [{ rel: "", tpl: "fairing_hdyhau", tables: ["fairing__{client}.responses"] }],
@@ -541,6 +551,7 @@ const PACING_SOURCES = [
   "google_ads",
   "google_analytics_4",
   "tiktok_ads",
+  "tiktok_gmv_max",
   "applovin",
   "bing_ads",
   "liveintent",

@@ -211,6 +211,12 @@ test("chatgpt_ads scaffolds its model once insights, conversions and the ad acco
   assert.deepEqual(plan.tables, ["chatgpt_ads__acme.ad_insights", "chatgpt_ads__acme.ad_conversions", "chatgpt_ads__acme.ad_account"]);
 });
 
+test("tiktok_gmv_max scaffolds its model once campaign_reports_daily lands (OPS-333)", () => {
+  const plan = buildPlan("tiktok_gmv_max__acme", "orcaanalytics");
+  assert.deepEqual(plan.files, [{ template: "templates/tiktok_gmv_max/tiktok_gmv_max.sql", path: "models/tiktok_gmv_max/tiktok_gmv_max__acme.sql" }]);
+  assert.deepEqual(plan.tables, ["tiktok_gmv_max__acme.campaign_reports_daily"]);
+});
+
 test("Amazon is three pieces: ads, and Seller Central's summary and detail", () => {
   const ads = buildPlan("amazon_ads__acme", "orcaanalytics");
   assert.deepEqual(ads.pieces, [

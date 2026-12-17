@@ -265,6 +265,21 @@ const CATALOG = {
   pinterest_ads: {
     entries: [{ rel: "", tpl: "pinterest_ads", tables: ["pinterest_ads__{client}.custom_custom_campaign2"] }],
   },
+  reddit_ads: {
+    entries: [
+      {
+        rel: "",
+        tpl: "reddit_ads",
+        tables: [
+          "reddit_ads__{client}.ad_report",
+          "reddit_ads__{client}.ad",
+          "reddit_ads__{client}.ad_group",
+          "reddit_ads__{client}.campaign",
+          "reddit_ads__{client}.ad_account",
+        ],
+      },
+    ],
+  },
   snapchat_ads: {
     entries: [
       {
@@ -445,6 +460,7 @@ const COMPANY_FLAGS = {
   snapchat_ads: { column: "snapchat_ads", value: true, unset: false },
   twitter_ads: { column: "twitter_ads", value: true, unset: false },
   chatgpt_ads: { column: "chatgpt_ads", value: true, unset: false },
+  reddit_ads: { column: "reddit_ads", value: true, unset: false },
   applovin: { column: "applovin_ads", value: true, unset: false },
   fairing: { column: "hdyhau", value: "Fairing", unset: "none" },
   knocommerce: { column: "hdyhau", value: "KnoCommerce", unset: "none" },

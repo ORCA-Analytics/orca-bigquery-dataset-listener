@@ -217,6 +217,24 @@ test("tiktok_gmv_max scaffolds its model once campaign_reports_daily lands (OPS-
   assert.deepEqual(plan.tables, ["tiktok_gmv_max__acme.campaign_reports_daily"]);
 });
 
+test("reddit_ads scaffolds its model once ad_report and dimension tables land, and sets companies.reddit_ads (OPS-406)", async () => {
+  const plan = buildPlan("reddit_ads__acme", "orcaanalytics");
+  assert.deepEqual(plan.files, [{ template: "templates/reddit_ads/reddit_ads.sql", path: "models/reddit_ads/reddit_ads__acme.sql" }]);
+  assert.deepEqual(plan.tables, [
+    "reddit_ads__acme.ad_report",
+    "reddit_ads__acme.ad",
+    "reddit_ads__acme.ad_group",
+    "reddit_ads__acme.campaign",
+    "reddit_ads__acme.ad_account",
+  ]);
+
+  const { setCompanyFlag, requests } = fakeSupabase({ companies: [{ id: 9, company_name: "Acme", reddit_ads: false }] });
+  const result = await setCompanyFlag({ parent: "reddit_ads", client: "acme" });
+  assert.equal(result.status, "set");
+  assert.equal(requests[1].url, "https://sb.test/rest/v1/companies?id=eq.9&or=(reddit_ads.is.null,reddit_ads.eq.false)");
+  assert.deepEqual(requests[1].body, { reddit_ads: true });
+});
+
 test("Amazon is three pieces: ads, and Seller Central's summary and detail", () => {
   const ads = buildPlan("amazon_ads__acme", "orcaanalytics");
   assert.deepEqual(ads.pieces, [

@@ -197,6 +197,42 @@ const CATALOG = {
       { rel: "shopify_pixel/percent_of_orders", tpl: "shopify_pixel_percentoforders" },
     ],
   },
+  woocommerce: {
+    outDir: "shopify",
+    entries: [
+      // Non-standard
+      {
+        rel: "cohort_subscription",
+        tpl: "shopify_cohort_otptosub",
+        out: (_tpl, client) => `shopify_cohort__${client}_otptosub.sql`,
+        tables: ["woocommerce__{client}.orders", "woocommerce__{client}.products"],
+      },
+      {
+        rel: "cohort_subscription",
+        tpl: "shopify_cohort_subfirstpurchase",
+        out: (_tpl, client) => `shopify_cohort__${client}_subfirstpurchase.sql`,
+      },
+      // Standard
+      { rel: "cohort", tpl: "shopify_cohort" },
+      { rel: "newreturn", tpl: "shopify_newreturn" },
+      {
+        rel: "orderlines",
+        tpl: "shopify_orderlines",
+        tables: ["woocommerce__{client}.orders", "woocommerce__{client}.product_variations", "woocommerce__{client}.products"],
+      },
+      { rel: "orders", tpl: "shopify_orders", tables: ["woocommerce__{client}.orders", "woocommerce__{client}.products"] },
+      { rel: "product_firstbasket", tpl: "shopify_product_firstbasket" },
+      { rel: "product_firstsecondorder", tpl: "shopify_product_firstsecondpurchase" },
+      { rel: "product_ltr_journey", tpl: "shopify_product_ltrjourney" },
+      { rel: "product_ltr", tpl: "shopify_product_ltr" },
+      {
+        rel: "product",
+        tpl: "shopify_products",
+        tables: ["woocommerce__{client}.orders", "woocommerce__{client}.product_variations", "woocommerce__{client}.products"],
+      },
+      { rel: "refunds", tpl: "shopify_refunds", tables: ["woocommerce__{client}.orders", "woocommerce__{client}.refunds"] },
+    ],
+  },
   // Three Amazon pieces (ENG-634): ads from the amazon_ads__<client> dataset,
   // and summary and detail from the amazon_sellercentral__<client> dataset.
   amazon_ads: {
@@ -385,6 +421,7 @@ function buildPlan(datasetId, projectId) {
   if (!cfg) return null;
 
   const baseDir = cfg.dir || parent; // <— use alias if provided
+  const outBaseDir = cfg.outDir || baseDir;
   // In catalog order; `name` is null for entries without a piece.
   const pieces = [];
   for (const e of cfg.entries) {
@@ -394,7 +431,7 @@ function buildPlan(datasetId, projectId) {
 
     const template = tPath(baseDir, e.rel, e.tpl);
     const outName = e.out ? e.out(e.tpl, client) : `${e.tpl}__${client}.sql`;
-    const file = { template, path: oPath(baseDir, e.rel, outName) };
+    const file = { template, path: oPath(outBaseDir, e.rel, outName) };
     const tables = (e.tables || []).map((t) => t.replace("{client}", client));
     if (e.optional) {
       piece.optional.push({ file, tables, waitHours: e.waitHours || 0 });
@@ -563,6 +600,7 @@ function createCompanyFlagSetter({ url, serviceRoleKey, fetchImpl = fetch, timeo
 // Keep in sync with PACING_SOURCE_MODELS in orca-dbt .github/scripts/scaffold.js.
 const PACING_SOURCES = [
   "shopify",
+  "woocommerce",
   "facebook_ads",
   "google_ads",
   "google_analytics_4",
@@ -701,7 +739,9 @@ async function planPacing({ bigquery, settings, parent, client }) {
     PACING_SOURCES.map(async (s) => s === parent || (await listTables(bigquery, `${s}__${client}`)).size > 0)
   );
   const sources = PACING_SOURCES.filter((_, i) => holdsTables[i]);
-  if (!sources.includes("shopify")) return { skip: `shopify__${client} hasn't landed` };
+  if (!sources.includes("shopify") && !sources.includes("woocommerce")) {
+    return { skip: `shopify__${client} hasn't landed` };
+  }
 
   if (settings.status !== "ok") {
     const { status, ...detail } = settings;

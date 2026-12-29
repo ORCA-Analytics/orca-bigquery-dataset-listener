@@ -1178,3 +1178,64 @@ test("scaffoldSettings maps a company's settings to the dispatch vars", () => {
     defaulted: { company: "company_not_unique" },
   });
 });
+
+const WOOCOMMERCE_TABLES = ["orders", "products", "product_variations", "refunds"];
+
+test("woocommerce plan uses templates/woocommerce, writes to models/shopify, and waits for its 4 raw tables", () => {
+  const plan = buildPlan("woocommerce__jinfiniti", "orcaanalytics");
+  assert.ok(plan);
+  assert.equal(plan.vars.parent, "woocommerce");
+  assert.equal(plan.vars.client, "jinfiniti");
+  assert.equal(plan.files.length, 12);
+  assert.ok(plan.files.every((f) => f.template.startsWith("templates/woocommerce/")));
+  assert.ok(plan.files.every((f) => f.path.startsWith("models/shopify/")));
+  assert.ok(
+    plan.files.some(
+      (f) =>
+        f.template === "templates/woocommerce/cohort_subscription/shopify_cohort_otptosub.sql" &&
+        f.path === "models/shopify/cohort_subscription/shopify_cohort__jinfiniti_otptosub.sql"
+    )
+  );
+  assert.ok(
+    plan.files.some(
+      (f) =>
+        f.template === "templates/woocommerce/cohort_subscription/shopify_cohort_subfirstpurchase.sql" &&
+        f.path === "models/shopify/cohort_subscription/shopify_cohort__jinfiniti_subfirstpurchase.sql"
+    )
+  );
+  assert.deepEqual(
+    plan.tables.slice().sort(),
+    WOOCOMMERCE_TABLES.map((t) => `woocommerce__jinfiniti.${t}`).sort()
+  );
+});
+
+test("woocommerce dispatches with pacing once tables exist and unlocks pacing for later spend sources", async () => {
+  const { readCompanySettings } = companySettings();
+  const { app, dispatched } = setup(
+    { datasets: { woocommerce__acme: WOOCOMMERCE_TABLES } },
+    { readCompanySettings }
+  );
+  assert.equal(await deliver(app, pubsubBody("woocommerce__acme", NOW - HOUR)), 204);
+  assert.equal(dispatched.length, 1);
+  assert.deepEqual(dispatched[0].generated, [
+    {
+      template: "templates/pacing/pacing.sql",
+      path: "models/pacing/pacing__acme.sql",
+      vars: {
+        sources: ["woocommerce"],
+        built: [],
+        timezone_tag: "pst",
+        revenue: "gross_discounts",
+      },
+    },
+  ]);
+
+  const { app: app2, dispatched: dispatched2 } = setup(
+    { datasets: { woocommerce__acme: WOOCOMMERCE_TABLES, facebook_ads__acme: FACEBOOK_TABLES } },
+    { readCompanySettings }
+  );
+  assert.equal(await deliver(app2, pubsubBody("facebook_ads__acme", NOW - HOUR)), 204);
+  assert.equal(dispatched2.length, 1);
+  assert.deepEqual(dispatched2[0].generated[0].vars.sources, ["woocommerce", "facebook_ads"]);
+});
+
